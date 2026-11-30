@@ -19,13 +19,7 @@ public static class GameDrawing
         {
             Rect(x,y,w,h,paper);strokes.Add(new(new[]{new V(x,y,85),new V(x+w,y,85),new V(x+w,y+h,85),new V(x,y+h,85)},true,ink));
         }
-        string GrenadeName(int type)=>Pick(Combat.GrenadeRussian[type],Combat.GrenadeEnglish[type],Combat.GrenadeChinese[type]);
-        if(game.SelectedGrenade<0||game.Dead)ViewModels.Draw(shapes,game);
-        else
-        {
-            Shape(draft?DraftGeometry.White:0x59634d,520,-440,685,-440,700,-300,675,-255,545,-255,510,-300);
-            Rect(565,-260,85,24,draft?DraftGeometry.White:0x4b5147);
-        }
+        ViewModels.Draw(shapes,game);
         if(game.Scoped&&!game.Dead&&game.Weapon.Shape=="sniper")
         {
             // Opaque outside a circular optic; native white CAD reticle inside.
@@ -51,7 +45,7 @@ public static class GameDrawing
         Table(-770,-390,1540,64);
         foreach(double x in new[]{-505d,-245,200,475})Line(x,-390,x,-326);
         Text(-750,-353,$"{Pick("Здоровье","Health","生命值")}: {game.Health}");Text(-485,-353,$"{Pick("Броня","Armor","护甲")}: {game.Armor}");
-        Text(-225,-351,game.SelectedGrenade>=0?GrenadeName(game.SelectedGrenade):game.Weapon.Shape=="knife"?Pick("Нож","Knife","刀"):game.Weapon.Name,19);Text(-225,-377,game.SelectedGrenade>=0?$"{Pick("Количество","Count","数量")}: {game.GrenadeCounts[game.SelectedGrenade]}":game.Reload>0?Pick("Перезарядка...","Reloading...","正在换弹..."):game.Weapon.Shape=="knife"?Pick("Нож","Knife","刀"):$"{Pick("Патроны","Ammo","弹药")}: {game.Ammo} / {game.Reserve}",18);
+        Text(-225,-351,game.Weapon.Shape=="knife"?Pick("Нож","Knife","刀"):game.Weapon.Name,19);Text(-225,-377,game.Reload>0?Pick("Перезарядка...","Reloading...","正在换弹..."):game.Weapon.Shape=="knife"?Pick("Нож","Knife","刀"):$"{Pick("Патроны","Ammo","弹药")}: {game.Ammo} / {game.Reserve}",18);
         Text(220,-353,$"{Pick("Деньги","Money","金钱")}: {Price(game.Money)}");Text(495,-353,$"{Pick("Убийства","Kills","击杀")}: {game.Kills}");
         Table(384,362,386,35);
         Text(398,371,game.Language==UiLanguage.Chinese?(game.Paused?"先按 F6，再按 L 切换语言":"按 L 切换语言"):(game.Paused?"F6, then L to change language":"Press L to change language"),18);
@@ -66,22 +60,6 @@ public static class GameDrawing
                 Table(left,235,620,75);Text(left+25,278,game.RoundResult,25);
                 Text(left+25,250,Pick("Следующий раунд через 5 секунд","Next round in 5 seconds","5 秒后进入下一回合"),19);
             }
-        }
-        if(game.BombMode&&!game.Score&&game.Menu<0)
-        {
-            Table(-770,226,650,100);
-            string status=game.BombStatus switch
-            {
-                BombState.Carried when game.HasBomb=>Pick("C4 | Найдите точку A/B и удерживайте E","C4 | Reach A/B and hold E to plant","C4 | 前往 A/B 点，长按 E 安放"),
-                BombState.Carried=>Pick("C4 | Остановите или прикройте носителя","C4 | Stop or cover the carrier","C4 | 阻止或保护携带者"),
-                BombState.Dropped=>Pick("C4 | Бомба выпала, T: удерживайте E","C4 | Dropped, T: hold E to pick up","C4 | 炸弹已掉落，T 按 E 拾取"),
-                BombState.Planted=>Pick($"C4 | Взрыв через {Math.Ceiling(game.BombTime):0} с",$"C4 | Detonation in {Math.Ceiling(game.BombTime):0} s",$"C4 | 距爆炸 {Math.Ceiling(game.BombTime):0} 秒"),
-                BombState.Defused=>Pick("C4 | Обезврежена","C4 | Defused","C4 | 已拆除"),
-                _=>Pick("C4 | Взорвалась","C4 | Exploded","C4 | 已爆炸")
-            };
-            Text(-752,296,status,18);
-            if(game.BombStatus==BombState.Planted)Text(-752,267,game.PlayerTeam==Team.CT?Pick("Подойдите и удерживайте E для обезвреживания","Get close and hold E to defuse","靠近炸弹并长按 E 拆除"):Pick("Защитите бомбу","Protect the bomb","保护炸弹"),18);
-            if(game.BombProgress>0)Text(-752,240,Pick($"Выполняется: {game.BombProgress:F1} с",$"In progress: {game.BombProgress:F1} s",$"操作进度：{game.BombProgress:F1} 秒"),17);
         }
         if(game.Feed.Length>0&&!game.Score&&game.Menu<0)
         {
@@ -101,7 +79,7 @@ public static class GameDrawing
             Table(-520,-60,1040,350);Text(-490,245,Pick("ВЫБОР КОМАНДЫ","CHOOSE TEAM","选择队伍"),28);Line(-520,220,520,220);
             Text(-490,165,Pick("1  ТЕРРОРИСТЫ — T","1  TERRORISTS — T","1  恐怖分子 — T")+(game.PlayerTeam==Team.T?selected:""),24);
             Text(-490,112,Pick("2  СПЕЦНАЗ — CT","2  COUNTER-TERRORISTS — CT","2  反恐精英 — CT")+(game.PlayerTeam==Team.CT?selected:""),24);
-            Text(-490,48,Pick("Смена команды начнёт новый раунд. Боты выровняют составы.","Switching teams starts a new round. Bots balance the teams.","更换队伍将开始新回合，机器人会平衡双方人数。"),18);
+            Text(-490,48,Pick("Смена команды начнёт новый раунд. Боты выровняют составы 5 на 5.","Switching teams starts a new round. Bots balance the teams to 5 vs 5.","更换队伍将开始新回合，机器人会平衡双方人数。"),18);
             Text(-490,-20,Pick("M / Esc — закрыть. F6 — отпустить управление","M / Esc — close. F6 — release controls","M / Esc — 关闭；F6 — 释放控制"),18);
         }
         if(game.Menu==6&&!game.Score)
@@ -112,23 +90,13 @@ public static class GameDrawing
             Text(-490,-10,Pick("Меняются реакция, точность, очереди и преследование","Changes reaction time, accuracy, bursts and pursuit","调整反应速度、精度、射击和追击能力"),18);
             Text(-490,-45,Pick("H / Esc — закрыть. F6 — отпустить управление","H / Esc — close. F6 — release controls","H / Esc — 关闭；F6 — 释放控制"),18);
         }
-        if(game.Menu==Combat.BotSettingsMenu&&!game.Score)
-        {
-            Table(-520,-80,1040,390);Text(-490,270,Pick("НАСТРОЙКИ БОТОВ","BOT SETTINGS","机器人设置"),28);Line(-520,250,520,250);
-            Text(-490,210,Pick("1  1 на 1 (1 бот)","1  1 vs 1 (1 bot)","1  1 对 1（1 个机器人）")+(game.BotCount==1?selected:""),22);
-            Text(-490,166,Pick("2  3 на 3 (5 ботов)","2  3 vs 3 (5 bots)","2  3 对 3（5 个机器人）")+(game.BotCount==5?selected:""),22);
-            Text(-490,122,Pick("3  5 на 5 (9 ботов)","3  5 vs 5 (9 bots)","3  5 对 5（9 个机器人）")+(game.BotCount==9?selected:""),22);
-            Text(-490,78,Pick("4  Союзники следуют за вами: ","4  Teammates follow: ","4  队友跟随：")+(game.BotsFollowPlayer?Pick("ВКЛ","ON","开启"):Pick("ВЫКЛ","OFF","关闭")),22);
-            Text(-490,30,Pick("Изменение количества начнёт новый раунд. H — сложность.","Changing the count starts a new round. H — difficulty.","修改人数会开始新回合。H — 难度。"),18);
-            Text(-490,-25,Pick("K / Esc — закрыть","K / Esc — close","K / Esc — 关闭"),18);
-        }
         if(game.Menu>=0&&game.Menu<6&&!game.Score)
         {
             var weapons=Combat.Catalog.Where(w=>w.Category==game.Menu).ToArray();
             string[] rows=game.Menu==0?(game.Language switch{
-                UiLanguage.English=>new[]{"1  Pistols","2  Shotguns","3  Submachine guns","4  Rifles","5  Machine gun","6  Primary ammo","7  Pistol ammo","8  Kevlar vest","9  Grenades"},
-                UiLanguage.Chinese=>new[]{"1  手枪","2  霰弹枪","3  冲锋枪","4  步枪","5  机枪","6  主武器弹药","7  手枪弹药","8  防弹衣","9  手雷"},
-                _=>new[]{"1  Пистолеты","2  Дробовики","3  Пистолеты-пулемёты","4  Винтовки","5  Пулемёт","6  Патроны основного оружия","7  Патроны пистолета","8  Бронежилет","9  Гранаты"}}):weapons.Select(w=>$"{w.MenuSlot}  {w.Name}").ToArray();
+                UiLanguage.English=>new[]{"1  Pistols","2  Shotguns","3  Submachine guns","4  Rifles","5  Machine gun","6  Primary ammo","7  Pistol ammo","8  Kevlar vest"},
+                UiLanguage.Chinese=>new[]{"1  手枪","2  霰弹枪","3  冲锋枪","4  步枪","5  机枪","6  主武器弹药","7  手枪弹药","8  防弹衣"},
+                _=>new[]{"1  Пистолеты","2  Дробовики","3  Пистолеты-пулемёты","4  Винтовки","5  Пулемёт","6  Патроны основного оружия","7  Патроны пистолета","8  Бронежилет"}}):weapons.Select(w=>$"{w.MenuSlot}  {w.Name}").ToArray();
             string title=game.Menu switch{0=>Pick("ПОКУПКА ОРУЖИЯ","BUY WEAPONS","购买武器"),1=>Pick("ПИСТОЛЕТЫ","PISTOLS","手枪"),2=>Pick("ДРОБОВИКИ","SHOTGUNS","霰弹枪"),3=>Pick("ПИСТОЛЕТЫ-ПУЛЕМЁТЫ","SUBMACHINE GUNS","冲锋枪"),4=>Pick("ВИНТОВКИ","RIFLES","步枪"),_=>Pick("ПУЛЕМЁТ","MACHINE GUN","机枪")};
             double bottom=292-(rows.Length+3)*41;
             Table(-720,bottom,840,360-bottom);Line(-720,305,120,305);
@@ -146,13 +114,6 @@ public static class GameDrawing
             }
             Text(-699,bottom+54,game.Menu==0?Pick("0 / B / Esc  Закрыть","0 / B / Esc  Close","0 / B / Esc  关闭"):Pick("0  Назад     B / Esc  Закрыть","0  Back     B / Esc  Close","0  返回     B / Esc  关闭"),19);
             Text(-699,bottom+20,Pick($"Баланс: {game.Money} $. Патроны — отдельная покупка.",$"Balance: ${game.Money}. Ammo sold separately.",$"余额：${game.Money}。弹药需另行购买。"),18);
-        }
-        if(game.Menu==9&&!game.Score)
-        {
-            Table(-520,-70,1040,380);Text(-490,270,Pick("ГРАНАТЫ","GRENADES","购买手雷"),28);Line(-520,250,520,250);
-            for(int i=0;i<3;i++)Text(-490,205-i*53,$"{i+1}  {GrenadeName(i)}    {Price(Combat.GrenadePrices[i])}    {game.GrenadeCounts[i]}/{Combat.GrenadeLimits[i]}",22);
-            Text(-490,-12,Pick("4 — выбрать гранату, левая кнопка — бросить","4 — select grenade, left click — throw","4 — 选择手雷，鼠标左键 — 投掷"),18);
-            Text(-490,-46,Pick("0 — назад | B / Esc — закрыть","0 — back | B / Esc — close","0 — 返回 | B / Esc — 关闭"),18);
         }
         if(game.Dead&&!game.Score&&game.Menu<0)
         {
@@ -178,7 +139,7 @@ public static class GameDrawing
         if(game.Score)
         {
             Table(-620,-310,1240,670);
-            if(game.Freeze<=0||!game.Rounds)Text(-590,321,game.MapName+Pick(" — ТАБЛИЦА СЧЁТА"," — SCOREBOARD"," — 计分板"),28);
+            if(game.Freeze<=0||!game.Rounds)Text(-590,321,Pick("DUST 2 — ТАБЛИЦА СЧЁТА","DUST 2 — SCOREBOARD","DUST 2 — 计分板"),28);
             Text(-590,275,Pick("Игрок","Player","玩家"),22);Text(60,275,Pick("Убийства","Kills","击杀"),22);Text(260,275,Pick("Смерти","Deaths","死亡"),22);Text(435,275,Pick("Состояние","Status","状态"),20);Line(-620,261,620,261);
             double y=226;
             foreach(bool enemy in new[]{false,true})

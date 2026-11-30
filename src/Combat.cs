@@ -3,7 +3,7 @@ namespace CadDustLab;
 public sealed record WeaponSpec(string Id,string Name,int Category,int MenuSlot,int Magazine,double Damage,double Interval,double Reload,string Shape,int Color,int Pellets=1,double Range=4096)
 {public WeaponRule Rule=>WeaponRules.All[Id];public int Price=>Rule.Price;}
 public readonly record struct GameInput(double Forward=0,double Strafe=0,bool Walk=false,double Dx=0,double Dy=0,bool Fire=false,bool Aim=false,int[]? Actions=null,bool Jump=false,bool Duck=false,bool Score=false)
-{public bool SpaceHeld {get;init;}public bool UseHeld {get;init;}}
+{public bool SpaceHeld {get;init;}}
 public sealed record ActorView(int Id,V Eye,bool IsCt,double WalkPhase,double Fall,bool Hit)
 {public double Heading {get;init;}public double Speed {get;init;}}
 public sealed record Impact(V Position,double Time,bool Blood);
@@ -14,11 +14,7 @@ public sealed record CombatSnapshot(double Time,ActorView[] Actors,Impact[] Effe
  public DropView[] Drops {get;init;}=Array.Empty<DropView>();public int Difficulty {get;init;}public int ZoomLevel {get;init;}public double Fov {get;init;}=90;
  public bool Rounds {get;init;}public bool Paused {get;init;}public int Round {get;init;}public double Remaining {get;init;}public double Freeze {get;init;}public string RoundResult {get;init;}="";public int TWins {get;init;}public int CtWins {get;init;}
  public int SpectatorMode {get;init;}public string SpectatorName {get;init;}="";public double RestartProgress {get;init;}
- public bool DeathCamera {get;init;}public double DeathRemaining {get;init;}public Team PlayerTeam {get;init;}public double Spread {get;init;}public bool FlashBlinded {get;init;}
- public int SelectedGrenade {get;init;}=-1;public int[] GrenadeCounts {get;init;}=Array.Empty<int>();
- public GrenadeView[] GrenadeProjectiles {get;init;}=Array.Empty<GrenadeView>();public SmokeView[] Smoke {get;init;}=Array.Empty<SmokeView>();
- public bool BombMode {get;init;}public BombState BombStatus {get;init;}public V BombPosition {get;init;}public bool HasBomb {get;init;}public double BombTime {get;init;}public double BombProgress {get;init;}public string MapName {get;init;}="DUST 2";
- public int BotCount {get;init;}public bool BotsFollowPlayer {get;init;}public ExplosionView? BombExplosion {get;init;}}
+ public bool DeathCamera {get;init;}public double DeathRemaining {get;init;}public Team PlayerTeam {get;init;}public double Spread {get;init;}}
 
 // Simulation owns mutable state on the UI thread; rendering receives value snapshots only.
 public sealed partial class Combat
@@ -54,7 +50,6 @@ public sealed partial class Combat
     public sealed class Bot
     {
         public int Id;public bool Enemy,IsCt;public V Eye,Home;public double Health=100,DeadAt=-1,HitUntil,WalkPhase,Heading,TurnAt,NextShot;public int Deaths,Kills;
-        public double BlindedUntil;
         public List<V> Path=new();public int Waypoint,TargetId,Burst;public double ReactAt,LastSeen,RepathAt,StuckTime,Travel,Speed;public V LastKnown;
         public HashSet<int> Avoid=new();
         public string WeaponId="ak47";public int Magazine=30,ReserveAmmo=90;public double ReloadUntil;
@@ -87,7 +82,6 @@ public sealed partial class Combat
     public int Hits {get;private set;}
     public int Menu {get;private set;}=-1;
     public const int LanguageMenu=8;
-    public const int BotSettingsMenu=10;
     public UiLanguage Language {get;private set;}=UiLanguage.Chinese;
     public bool MenuOpen=>Menu>=0;
     internal bool LanguageMenuInput(GameInput input)=>Menu==LanguageMenu||input.Actions?.Contains(KeyActions.LanguageKey)==true;
@@ -98,9 +92,9 @@ public sealed partial class Combat
     private string primary="",secondary="glock";
     private UiMessage notice=new("B / И — покупка. Деньги и боезапас конечные.","B — buy. Money and ammo are limited.","B — 购买。金钱和弹药有限。");
     private double noticeUntil=8;
-    public Combat(Scene scene,bool rounds=false,bool bombMode=false)
+    public Combat(Scene scene,bool rounds=false)
     {
-        this.scene=scene;Rounds=rounds;BombMode=rounds&&bombMode;Difficulty=rounds?1:0;lastEye=scene.Position(0);foreach(var w in Catalog){magazines[w.Id]=0;reserves[w.Rule.Ammo.Id]=0;}magazines["glock"]=20;magazines["knife"]=1;reserves["9mm"]=40;
+        this.scene=scene;Rounds=rounds;Difficulty=rounds?1:0;lastEye=scene.Position(0);foreach(var w in Catalog){magazines[w.Id]=0;reserves[w.Rule.Ammo.Id]=0;}magazines["glock"]=20;magazines["knife"]=1;reserves["9mm"]=40;
         var enemyHints=scene.CounterSpawns.Take(5).ToArray();
         var friendlyHints=scene.TerroristSpawns.Take(4).ToArray();
         int id=1;
@@ -136,21 +130,6 @@ public sealed partial class Combat
             }
             return;
         }
-        if(key==0x4b){Menu=Menu==BotSettingsMenu?-1:BotSettingsMenu;Scoped=false;return;}
-        if(Menu==BotSettingsMenu)
-        {
-            if(key is 27 or 0x30){CloseMenu();return;}
-            if(key is >=0x31 and <=0x33){requestedBotCount=key==0x31?1:key==0x32?5:9;CloseMenu();}
-            else if(key==0x34)
-            {
-                BotsFollowPlayer=!BotsFollowPlayer;CloseMenu();
-                foreach(var bot in Bots.Where(b=>!b.Enemy)){bot.Path.Clear();bot.RepathAt=Time;}
-                if(BotsFollowPlayer)Show("Союзники следуют за вами","Teammates follow you","队友跟随已开启");
-                else Show("Союзники действуют самостоятельно","Teammates act independently","队友跟随已关闭");
-            }
-            return;
-        }
-        if(key==0x4f&&Rounds&&!MenuOpen){requestedBombMode=true;return;}
         if(key==0x4d){Menu=Menu==7?-1:7;Scoped=false;return;}
         if(Menu==7)
         {
@@ -168,8 +147,7 @@ public sealed partial class Combat
         {
             int digit=key-0x30;if(digit<0||digit>9)return;
             if(digit==0){Menu=Menu==0?-1:0;return;}
-            if(Menu==0){if(digit<=5||digit==9)Menu=digit;else if(digit is 6 or 7)BuyAmmo(digit==6);else if(digit==8){if(Armor==100)Show("Броня уже полная","Armor is already full","护甲已满");else if(Spend(650)){Armor=100;Show("Куплен бронежилет: 650 $","Bought Kevlar for $650","已购买防弹衣：$650");Menu=-1;}}return;}
-            if(Menu==9){if(digit is >=1 and <=3&&BuyGrenade(digit-1))CloseMenu();return;}
+            if(Menu==0){if(digit<=5)Menu=digit;else if(digit is 6 or 7)BuyAmmo(digit==6);else if(digit==8){if(Armor==100)Show("Броня уже полная","Armor is already full","护甲已满");else if(Spend(650)){Armor=100;Show("Куплен бронежилет: 650 $","Bought Kevlar for $650","已购买防弹衣：$650");Menu=-1;}}return;}
             var choice=Catalog.FirstOrDefault(w=>w.Category==Menu&&w.MenuSlot==digit);
             if(choice is not null){if(Buy(choice))Menu=-1;}else Show("Такого пункта нет. 0 — назад, B — закрыть","Invalid choice. 0 — back, B — close","无效选项。0 — 返回，B — 关闭");return;
         }
@@ -183,10 +161,9 @@ public sealed partial class Combat
     public void SelectSlot(int slot)
     {
         if(Dead||MenuOpen)return;
-        if(slot==4){SelectGrenade();return;}
         string id=slot switch{1=>primary,2=>secondary,3=>"knife",_=>""};
         if(id.Length==0){Show(slot==4?"4 — Гранат пока нет":$"{slot} — Слот пуст. B — покупка",slot==4?"4 — No grenades available":$"{slot} — Empty slot. B — buy",slot==4?"4 — 暂无手雷":$"{slot} — 此栏为空。B — 购买");return;}
-        selectedGrenade=-1;var spec=Catalog.First(w=>w.Id==id);if(Weapon.Id!=id)Equip(spec,false);
+        var spec=Catalog.First(w=>w.Id==id);if(Weapon.Id!=id)Equip(spec,false);
         Show($"{slot} — {spec.Name}",$"{slot} — {spec.Name}",$"{slot} — {(spec.Id=="knife"?"刀":spec.Name)}");
     }
     public void CycleWeapon(int direction)
@@ -209,7 +186,7 @@ public sealed partial class Combat
     }
     private void Equip(WeaponSpec weapon,bool buy)
     {
-        selectedGrenade=-1;Weapon=weapon;handling.Reset();reloadEnds=0;Scoped=false;nextShot=Time+.12;
+        Weapon=weapon;handling.Reset();reloadEnds=0;Scoped=false;nextShot=Time+.12;
         if(buy){Acquire(weapon);magazines[weapon.Id]=weapon.Magazine;Show($"Куплено: {weapon.Name} за {weapon.Price} $",$"Bought {weapon.Name} for ${weapon.Price}",$"已购买 {weapon.Name}，花费 ${weapon.Price}");}
     }
     private void Show(string russian,string english,string? chinese=null){notice=new(russian,english,chinese);noticeUntil=Time+3;}
@@ -222,21 +199,9 @@ public sealed partial class Combat
     public void Step(double dt,Player player,GameInput input)
     {
         dt=Compat.Clamp(dt,0,.08);Time+=dt;score=input.Score;walkPhase=player.WalkPhase;moveSpeed=player.Grounded?player.Speed:0;lastEye=player.Eye;lastYaw=player.Yaw;
-        if(!input.Fire)suppressFireUntilRelease=false;
         shotSpeed=player.Speed;shotGrounded=player.Grounded;shotCrouched=player.Crouched;lastCrouched=player.Crouched;handling.Step(Weapon,dt);
         bool choosingLanguage=LanguageMenuInput(input);
         if(input.Actions is not null)foreach(int key in input.Actions)Handle(key);
-        if(requestedBombMode)
-        {
-            requestedBombMode=false;BombMode=!BombMode;RestartRound(player,true);
-            if(BombMode)Show("Режим закладки бомбы включён","Bomb mode enabled","已开启爆破模式");
-            else Show("Режим уничтожения включён","Elimination mode enabled","已开启歼灭模式");
-            return;
-        }
-        if(requestedBotCount>0)
-        {
-            int count=requestedBotCount;requestedBotCount=0;SetBotCount(count,player);return;
-        }
         if(requestedTeam is { } team){requestedTeam=null;ChangeTeam(team,player);return;}
         if(reloadEnds>0&&Time>=reloadEnds){int amount=Math.Min(Weapon.Magazine-Ammo,Reserve);magazines[Weapon.Id]+=amount;reserves[Weapon.Rule.Ammo.Id]-=amount;reloadEnds=0;}
         if(Dead)
@@ -248,13 +213,11 @@ public sealed partial class Combat
         else if(!choosingLanguage&&!MenuOpen)
         {
             if(input.Aim)ToggleScope();
-            if(input.Fire&&CanFight&&!suppressFireUntilRelease)
-            {if(selectedGrenade>=0)ThrowGrenade(player.Camera);else Fire(player.Camera);}
+            if(input.Fire&&CanFight)Fire(player.Camera);
             // A pickup in the same tick must not override an explicit slot/wheel selection.
             bool selected=input.Actions?.Any(k=>k is >=0x31 and <=0x34 or KeyActions.NextWeapon or KeyActions.PreviousWeapon)==true;
             if(CanFight)PickupNearby(false,!selected);
         }
-        StepGrenades(dt,player);StepBomb(dt,player,input);
         effects.RemoveAll(e=>Time-e.Time>(e.Blood?.6:2));feed.RemoveAll(e=>Time-e.Time>6);
         aiAccumulator+=dt;
         if(aiAccumulator>=.05){double elapsed=Math.Min(aiAccumulator,.1);aiAccumulator=0;if(CanFight)UpdateBots(player,elapsed);}
@@ -301,14 +264,13 @@ public sealed partial class Combat
         return Axis(from.X,delta.X,min.X,max.X)&&Axis(from.Y,delta.Y,min.Y,max.Y)&&Axis(from.Z,delta.Z,min.Z,max.Z)?low:double.PositiveInfinity;
     }
     private void AddImpact(Impact impact){if(effects.Count>=48)effects.RemoveAt(0);effects.Add(impact);}
-    private void Damage(Bot bot,double damage,bool player,V point,bool environmental=false)
+    private void Damage(Bot bot,double damage,bool player,V point)
     {
         if(!bot.Alive)return;bot.Health-=damage;bot.HitUntil=Time+.18;AddImpact(new(point,Time,true));
         if(bot.Alive)return;
         bot.DeadAt=Time;bot.Deaths++;
         AddDrop(bot.WeaponId,bot.Eye,bot.Heading,bot.Magazine,bot.ReserveAmmo,0);
-        if(environmental){string entry=$"C4  >  {(bot.IsCt?"CT":"T")} {bot.Id:00}";feed.Add((Time,new(entry,entry,entry)));}
-        else if(player){Kills++;Money=Math.Min(16000,Money+300);string target=$"{(bot.IsCt?"CT":"T")} {bot.Id:00}  [{Weapon.Name}]";feed.Add((Time,new("Вы  >  "+target,"You  >  "+target,"你  >  "+target)));}
+        if(player){Kills++;Money=Math.Min(16000,Money+300);string target=$"{(bot.IsCt?"CT":"T")} {bot.Id:00}  [{Weapon.Name}]";feed.Add((Time,new("Вы  >  "+target,"You  >  "+target,"你  >  "+target)));}
         else {string entry=$"{(bot.IsCt?"T":"CT")} BOT  >  {(bot.IsCt?"CT":"T")} {bot.Id:00}";string chineseEntry=$"{(bot.IsCt?"T":"CT")} 机器人  >  {(bot.IsCt?"CT":"T")} {bot.Id:00}";feed.Add((Time,new(entry,entry,chineseEntry)));}
         if(feed.Count>4)feed.RemoveAt(0);
     }
@@ -316,8 +278,7 @@ public sealed partial class Combat
     private void Plan(Bot bot,V? goal=null)
     {
         if(bot.Avoid.Count>12)bot.Avoid.Clear();
-        var goals=scene.BotGoals.Length>0?scene.BotGoals:Goals;
-        var target=goal??goals[random.Next(goals.Length)];
+        var target=goal??Goals[random.Next(Goals.Length)];
         bot.Path=scene.Navigation.Path(bot.Eye,target,bot.Avoid);bot.Waypoint=0;bot.RepathAt=Time+3+random.NextDouble()*2;
     }
     private void UpdateBots(Player player,double dt)
@@ -333,8 +294,6 @@ public sealed partial class Combat
                 if(Time-bot.DeadAt>10){bot.Eye=bot.Home;bot.Health=100;bot.DeadAt=-1;bot.NextShot=Time+1;bot.Path.Clear();bot.TargetId=0;bot.Avoid.Clear();}
                 continue;
             }
-            if(Time<bot.BlindedUntil){bot.TargetId=0;continue;}
-            if(BotUsingBomb(bot)){bot.TargetId=0;continue;}
             var skill=BotSkills[Difficulty];
             V? target=null;Bot? other=null;double nearest=skill.Sight;int targetId=0;
             bool Sees(V point)
@@ -342,7 +301,7 @@ public sealed partial class Combat
                 var d=point-bot.Eye;double length=d.Length;
                 if(length>=nearest||length<1)return false;
                 if((Math.Sin(bot.Heading)*d.X+Math.Cos(bot.Heading)*d.Y)/length<-.15)return false;
-                return !SmokeBlocks(bot.Eye,point)&&scene.Trace(bot.Eye,point)>.999;
+                return scene.Trace(bot.Eye,point)>.999;
             }
             if(bot.Enemy&&!Dead&&Sees(player.Eye)){target=player.Eye;nearest=(bot.Eye-player.Eye).Length;targetId=-1;}
             foreach(var enemy in Bots)
@@ -390,11 +349,7 @@ public sealed partial class Combat
             else
             {
                 bot.TargetId=0;
-                var objective=BotObjective(bot,player);
-                bool following=objective is { } destination&&BotsFollowPlayer&&!bot.Enemy&&!Dead&&(destination-player.Eye).Length<1;
-                if(following&&(bot.Eye-player.Eye).Length<120){bot.Path.Clear();continue;}
-                bool followMoved=following&&bot.Path.Count>0&&(bot.Path[bot.Path.Count-1]-player.Eye).Length>80;
-                if(followMoved||Time>=bot.RepathAt||bot.Waypoint>=bot.Path.Count)Plan(bot,objective??(Time-bot.LastSeen<skill.Memory&&bot.LastSeen>0?bot.LastKnown:null));
+                if(Time>=bot.RepathAt||bot.Waypoint>=bot.Path.Count)Plan(bot,Time-bot.LastSeen<skill.Memory&&bot.LastSeen>0?bot.LastKnown:null);
             }
             if(motion.Length<.01)
             {
@@ -455,8 +410,7 @@ public sealed partial class Combat
         Language=Language,Money=Money,Reserve=Reserve,Score=score&&Menu!=LanguageMenu,WalkPhase=walkPhase,MoveSpeed=moveSpeed,
         Drops=drops.ToArray(),Difficulty=Difficulty,ZoomLevel=ZoomLevel,Fov=Fov,Spread=BulletSpread,Rounds=Rounds,Round=RoundNumber,Remaining=Remaining,Freeze=FreezeRemaining,RoundResult=RoundResult,TWins=TWins,CtWins=CtWins,
         SpectatorMode=(int)Observer.Mode,SpectatorName=Observer.NameIn(Language),RestartProgress=Observer.RestartProgress,
-        DeathCamera=DeathScene.Active,DeathRemaining=DeathScene.Remaining,PlayerTeam=PlayerTeam,FlashBlinded=!Dead&&Time<flashUntil,SelectedGrenade=selectedGrenade,GrenadeCounts=(int[])grenades.Clone(),GrenadeProjectiles=grenadeBodies.Select(g=>new GrenadeView(g.Position,g.Type)).ToArray(),Smoke=smokeClouds.ToArray(),
-        BombMode=BombMode,BombStatus=BombStatus,BombPosition=bombPosition,HasBomb=BombStatus==BombState.Carried&&bombCarrier==0,BombTime=BombStatus==BombState.Planted?Math.Max(0,bombExplodesAt-Time):0,BombProgress=bombProgress,MapName=scene.MapId=="training"?Language.Pick("ТРЕНИРОВОЧНАЯ АРЕНА","TRAINING ARENA","训练场"):"DUST 2",BotCount=Bots.Count,BotsFollowPlayer=BotsFollowPlayer,BombExplosion=bombExplosion,
+        DeathCamera=DeathScene.Active,DeathRemaining=DeathScene.Remaining,PlayerTeam=PlayerTeam,
         Owned=new[]{primary,secondary,"knife"},
         Scores=new[]{new ScoreRow(Language.Pick("Вы","You","你"),PlayerTeam==Team.CT,Kills,Deaths,Dead)}.Concat(Bots.Select(b=>new ScoreRow(Language.BotName(b.IsCt,b.Id),b.IsCt,b.Kills,b.Deaths,!b.Alive))).ToArray()
     };

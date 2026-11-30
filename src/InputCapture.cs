@@ -242,7 +242,7 @@ internal sealed class InputCapture:IDisposable
         MaintainCursor();
         var keys=sample.Held;
         return new((keys[0x57]?1:0)-(keys[0x53]?1:0),(keys[0x44]?1:0)-(keys[0x41]?1:0),keys[16],dx,dy,
-            keys[1]||sample.FireTap,sample.AimTap,sample.Actions,keys[32]||sample.JumpTap,keys[17],keys[9]){SpaceHeld=keys[32],UseHeld=keys[0x45]};
+            keys[1]||sample.FireTap,sample.AimTap,sample.Actions,keys[32]||sample.JumpTap,keys[17],keys[9]){SpaceHeld=keys[32]};
     }
     internal void MaintainCursor()
     {

@@ -9,8 +9,7 @@ static class CompatibilityChecks
         // Load the distributable DLL and its embedded assets, without loading
         // Autodesk's native host assemblies. This also exercises LoadFrom probing.
         var assembly=System.Reflection.Assembly.LoadFrom(Path.GetFullPath(path));
-        using var stream=assembly.GetManifestResourceStream("CadDustLab.scene.json")!;
-        using var training=assembly.GetManifestResourceStream("CadDustLab.training-scene.json")??throw new Exception("Packaged module is missing the training scene");
+        using var stream=assembly.GetManifestResourceStream(assembly.GetManifestResourceNames().Single(n=>n.EndsWith("scene.json")))!;
         using var reader=new StreamReader(stream);string json=reader.ReadToEnd();
         var sceneType=assembly.GetType("CadDustLab.Scene",true)!;
         var scene=Activator.CreateInstance(sceneType,new object[]{json,true})!;

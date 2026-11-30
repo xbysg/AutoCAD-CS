@@ -42,10 +42,6 @@ public sealed class Scene
     private readonly int faceCapacity;
     private readonly V minimum,maximum;
     public readonly V[] TerroristSpawns,CounterSpawns;
-    public readonly V[] BombSites;
-    public readonly V[] BotGoals;
-    public readonly string MapId;
-    public readonly double TerroristYaw,CounterYaw;
     public readonly Navigation Navigation;
     private readonly V[] route;
     private readonly double[] distances;
@@ -64,10 +60,6 @@ public sealed class Scene
     {
         Draft=draft;
         using var d=JsonDocument.Parse(json);var r=d.RootElement;
-        MapId=r.TryGetProperty("name",out var name)?name.GetString()??"dust2":"dust2";
-        TerroristYaw=r.TryGetProperty("terroristYaw",out var tYaw)?tYaw.GetDouble():Math.PI/2+4*Math.PI/180;
-        CounterYaw=r.TryGetProperty("counterYaw",out var ctYaw)?ctYaw.GetDouble():Math.PI;
-        BotGoals=r.TryGetProperty("botGoals",out var goals)?goals.EnumerateArray().Select(V.Read).ToArray():Array.Empty<V>();
         textures=r.GetProperty("textures").EnumerateArray().Select(t=>new Texture(t.GetProperty("name").GetString()!,t.GetProperty("width").GetInt32(),t.GetProperty("height").GetInt32(),t.GetProperty("colors").EnumerateArray().Select(x=>x.GetInt32()).ToArray())).ToArray();
         planes=r.GetProperty("planes").EnumerateArray().Select(p=>p.EnumerateArray().Select(x=>x.GetDouble()).ToArray()).ToArray();
         nodes=r.GetProperty("nodes").EnumerateArray().Select(p=>p.EnumerateArray().Select(x=>x.GetInt32()).ToArray()).ToArray();
@@ -82,7 +74,6 @@ public sealed class Scene
         Navigation=new Navigation(r.GetProperty("navigation"));
         V[] Spawns(string name)=>r.GetProperty("entities").EnumerateArray().Where(e=>e.GetProperty("classname").GetString()==name).Select(e=>{var p=e.GetProperty("origin").GetString()!.Split(' ').Select(x=>double.Parse(x,System.Globalization.CultureInfo.InvariantCulture)).ToArray();return new V(p[0],p[1],p[2]+28);}).ToArray();
         TerroristSpawns=Spawns("info_player_deathmatch");CounterSpawns=Spawns("info_player_start");
-        BombSites=r.TryGetProperty("bombSites",out var sites)?sites.EnumerateArray().Select(V.Read).ToArray():new[]{new V(1152,2640,128),new V(-1850,2300,64)};
         route=r.GetProperty("route").EnumerateArray().Select(V.Read).ToArray();
         distances=new double[route.Length];for(int i=1;i<route.Length;i++)distances[i]=distances[i-1]+(route[i]-route[i-1]).Length;
         int worldEnd=r.GetProperty("worldFirstFace").GetInt32()+r.GetProperty("worldFaceCount").GetInt32();
@@ -393,27 +384,6 @@ public sealed class Scene
         }
         else
         {
-            if(combat.BombExplosion is { } explosion&&combat.Time-explosion.Time<1.2)
-            {
-                double radius=100+(combat.Time-explosion.Time)*110;var center=explosion.Position+new V(0,0,35);var side=right*radius;var vertical=up*radius;
-                Insert(root,new Patch(new[]{center-side-vertical,center+side-vertical,center+side+vertical,center-side+vertical},Draft?DraftGeometry.White:0xffa028,FaceId:-14003),actors);
-            }
-            if(combat.BombMode&&combat.BombStatus is BombState.Dropped or BombState.Planted)
-            {
-                var center=combat.BombPosition+new V(0,0,9);var side=right*12;var vertical=up*9;
-                Insert(root,new Patch(new[]{center-side-vertical,center+side-vertical,center+side+vertical,center-side+vertical},Draft?DraftGeometry.White:0xa04936,FaceId:-14002),actors);
-            }
-            foreach(var grenade in combat.GrenadeProjectiles)
-            {
-                var center=grenade.Position;var side=right*5;var vertical=up*7;
-                Insert(root,new Patch(new[]{center-side-vertical,center+side-vertical,center+side+vertical,center-side+vertical},Draft?DraftGeometry.White:0x55634b,FaceId:-14000),actors);
-            }
-            foreach(var smoke in combat.Smoke)
-            {
-                if((smoke.Position-eye).Length<smoke.Radius)continue;
-                var side=right*smoke.Radius;var vertical=up*smoke.Radius;var center=smoke.Position;
-                Insert(root,new Patch(new[]{center-side-vertical,center+side-vertical,center+side+vertical,center-side+vertical},Draft?0x737373:0x777777,FaceId:-14001),actors);
-            }
             foreach(var drop in combat.Drops)foreach(var p in DroppedWeapons.Draw(drop))Insert(root,p,actors);
             foreach(var actor in combat.Actors)
             {
@@ -474,26 +444,8 @@ public sealed class Scene
             DrawNode(node[front?1:2]);
         }
         DrawNode(root);
-        if(combat is not null&&combat.Smoke.Any(s=>(s.Position-eye).Length<s.Radius))
-            polygons.Add(new(new[]{new V(-800,-450,0),new V(800,-450,0),new V(800,450,0),new V(-800,450,0)},0x777777,-14001));
         if(camera is not null)
         {
-            if(combat is {BombMode:true,Dead:false,FlashBlinded:false,Menu:<0,Score:false})
-            {
-                for(int i=0;i<BombSites.Length;i++)
-                {
-                    var delta=BombSites[i]-eye;double depth=delta.Dot(forward);
-                    if(depth<=4||Trace(eye,BombSites[i])<.999)continue;
-                    double lengthSquared=delta.Dot(delta);
-                    bool hidden=combat.Smoke.Any(smoke=>
-                    {
-                        double t=lengthSquared<1e-9?0:Compat.Clamp((smoke.Position-eye).Dot(delta)/lengthSquared,0,1);
-                        return (eye+delta*t-smoke.Position).Length<smoke.Radius;
-                    });
-                    double x=focal*delta.Dot(right)/depth,y=focal*delta.Dot(up)/depth;
-                    if(!hidden&&Math.Abs(x)<760&&Math.Abs(y)<400)labels.Add(new(new(x,y,90),i==0?"A":"B",24,DraftGeometry.White));
-                }
-            }
             if(combat is not null)GameDrawing.Draw(polygons,combat,labels,strokes,Draft);
             if(combat is null||(!combat.Score&&combat.Menu<0&&!combat.Dead&&!(combat.Scoped&&combat.Weapon.Shape=="sniper")))
             {
@@ -505,7 +457,6 @@ public sealed class Scene
             Screen(crosshair,new(-1,gap,0),new(1,gap,0),new(1,outer,0),new(-1,outer,0));
             }
         }
-        if(combat is {FlashBlinded:true})Screen(0xffffff,new(-800,-450,0),new(800,-450,0),new(800,450,0),new(-800,450,0));
         return new(polygons,eye,visibleFaces,visiblePatches){Labels=labels,Strokes=strokes};
     }
     private Frame RenderPlan(CombatSnapshot combat)
@@ -515,17 +466,9 @@ public sealed class Scene
         // CAD draws all text and strokes after the filled polygons. Leave the
         // map fills behind an open dialog, and keep its annotations out of it.
         bool annotated=!combat.Score&&combat.Menu<0&&!combat.Paused;
-        bool training=MapId=="training";
-        double scale=Math.Min(1000/Math.Max(1,maximum.X-minimum.X),560/Math.Max(1,maximum.Y-minimum.Y));
-        V TrainingPoint(V p)=>new((p.X-(minimum.X+maximum.X)/2)*scale,(p.Y-(minimum.Y+maximum.Y)/2)*scale,0);
-        if(training)
-        {
-            var a=TrainingPoint(minimum);var b=TrainingPoint(maximum);
-            strokes.Add(new(new[]{new V(a.X,a.Y,85),new V(b.X,a.Y,85),new V(b.X,b.Y,85),new V(a.X,b.Y,85)},true,DraftGeometry.White));
-        }
-        else plan.Value.AddTo(shapes,labels,strokes,combat.Language);
+        plan.Value.AddTo(shapes,labels,strokes,combat.Language);
         if(!annotated){labels.Clear();strokes.Clear();}
-        V P(V p)=>training?TrainingPoint(p):plan.Value.Project(p);
+        V P(V p)=>plan.Value.Project(p);
         foreach(var actor in combat.Actors)
         {
             var p=P(actor.Eye);bool alive=actor.Fall==0;
@@ -551,7 +494,7 @@ public sealed class Scene
             }
             else {DraftGeometry.AddLine(shapes,p-new V(3,3,0),p+new V(3,3,0),0x777777,1);DraftGeometry.AddLine(shapes,p-new V(-3,3,0),p+new V(-3,3,0),0x777777,1);}
         }
-        if(annotated)labels.Add(new(new(-750,352,90),training?combat.Language.Pick("ТРЕНИРОВОЧНАЯ АРЕНА | НАБЛЮДЕНИЕ","TRAINING ARENA | SPECTATING","训练场 | 观战"):combat.Language.Pick("ПЛАН DUST 2 | НАБЛЮДЕНИЕ","DUST 2 MAP | SPECTATING","DUST 2 地图 | 观战"),24,DraftGeometry.White));
+        if(annotated)labels.Add(new(new(-750,352,90),combat.Language.Pick("ПЛАН DUST 2 | НАБЛЮДЕНИЕ","DUST 2 MAP | SPECTATING","DUST 2 地图 | 观战"),24,DraftGeometry.White));
         GameDrawing.Draw(shapes,combat,labels,strokes,true);
         return new(shapes,new(),faces.Count,0){Labels=labels,Strokes=strokes};
     }

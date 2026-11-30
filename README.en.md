@@ -1,6 +1,6 @@
 # AutoCAD-CS
 
-[Русский](README.md) | **[English](README.en.md)** | [简体中文](README.zh-CN.md)
+[Русский](README.md) | **[English](README.en.md)**
 
 CS 1.6 in AutoCAD (a simplified CS 1.6 engine + AutoCAD’s vector renderer). Dust 2 map. Version **1.1.0**.
 

@@ -13,9 +13,6 @@ public sealed partial class Combat
         new("Эксперт","Expert","专家",.18,.75,.35,6,2800,6,9,26)
     };
     public bool Rounds {get;}
-    public bool BombMode {get;private set;}
-    public bool BotsFollowPlayer {get;private set;}
-    private bool requestedBombMode;
     public int Difficulty {get;private set;}
     public int ZoomLevel {get;private set;}
     public double Fov=>ZoomLevel==0?90:Weapon.Id switch{
@@ -37,36 +34,22 @@ public sealed partial class Combat
     public PlayerDeathScene DeathScene {get;}=new();
     public Team PlayerTeam {get;private set;}
     private Team? requestedTeam;
-    private int requestedBotCount;
     public void ChangeTeam(Team team,Player player)
     {
         CloseMenu();if(team==PlayerTeam)return;
         PlayerTeam=team;
-        BalanceBots();
-        RestartRound(player,true);
-        int size=(Bots.Count+1)/2;
-        Show($"Вы за {team}. Составы выровнены: {size} на {size}. B — покупка",$"You joined {team}. Teams balanced to {size} vs {size}. B — buy",$"你加入了 {team}，双方人数已平衡为 {size} 对 {size}。B — 购买");
-    }
-    private void BalanceBots()
-    {
-        int size=(Bots.Count+1)/2;
+        // Four fixed bots on each side. Bot 05 fills the side without the player.
         foreach(var bot in Bots)
         {
-            bot.IsCt=bot.Id<size||(bot.Id==size&&PlayerTeam==Team.T);
-            bot.Enemy=bot.IsCt!=(PlayerTeam==Team.CT);
+            bot.IsCt=bot.Id<=4||(bot.Id==5&&team==Team.T);
+            bot.Enemy=bot.IsCt!=(team==Team.CT);
             var spawns=bot.IsCt?scene.CounterSpawns:scene.TerroristSpawns;
-            int index=bot.Id==size?size-1:bot.Id<size?bot.Id-1:bot.Id-size-1;
+            int index=bot.Id==5?4:bot.Id<=4?bot.Id-1:bot.Id-6;
             bot.Home=scene.GroundNear(spawns[Math.Min(index,spawns.Length-1)]);
             bot.WeaponId=bot.IsCt?"m4a1":"ak47";
         }
-    }
-    private void SetBotCount(int count,Player player)
-    {
-        Bots.Clear();for(int id=1;id<=count;id++)Bots.Add(new Bot{Id=id});
-        BalanceBots();
         RestartRound(player,true);
-        int size=(count+1)/2;
-        Show($"Составы: {size} на {size}",$"Teams: {size} vs {size}",$"双方人数：{size} 对 {size}");
+        Show($"Вы за {team}. Составы выровнены: 5 на 5. B — покупка",$"You joined {team}. Teams balanced to 5 vs 5. B — buy",$"你加入了 {team}，双方人数已平衡为 5 对 5。B — 购买");
     }
     private V lastEye;
     private double lastYaw;
@@ -87,27 +70,25 @@ public sealed partial class Combat
         bool survived=!Dead&&RoundNumber>0&&!manual;
         if(!survived)
         {
-            Array.Clear(grenades,0,grenades.Length);
             primary="";secondary=PlayerTeam==Team.CT?"usp":"glock";Weapon=Catalog.First(w=>w.Id==secondary);Armor=0;
             foreach(var key in magazines.Keys.ToArray())magazines[key]=0;
             foreach(var key in reserves.Keys.ToArray())reserves[key]=0;
             magazines[secondary]=Weapon.Magazine;magazines["knife"]=1;reserves[Weapon.Rule.Ammo.Id]=PlayerTeam==Team.CT?24:40;
         }
         if(manual||RoundNumber==0)Money=16000;
-        selectedGrenade=-1;suppressFireUntilRelease=false;flashUntil=0;grenadeBodies.Clear();smokeClouds.Clear();Health=100;Scoped=false;CloseMenu();reloadEnds=0;lastShot=-100;hitUntil=0;effects.Clear();drops.Clear();ownDropsUnderfoot.Clear();feed.Clear();
+        Health=100;Scoped=false;CloseMenu();reloadEnds=0;lastShot=-100;hitUntil=0;effects.Clear();drops.Clear();ownDropsUnderfoot.Clear();feed.Clear();
         freezeEnds=Time+3;roundEnds=freezeEnds+RoundDuration;resultEnds=0;roundResult=UiMessage.Empty;RoundNumber++;aiAccumulator=0;handling.Reset();
         nextShot=freezeEnds;Observer.Reset();DeathScene.Reset();requestedTeam=null;
         var playerSpawns=PlayerTeam==Team.CT?scene.CounterSpawns:scene.TerroristSpawns;
-        player.Place(scene,playerSpawns[Math.Min(4,playerSpawns.Length-1)],PlayerTeam==Team.CT?scene.CounterYaw:scene.TerroristYaw);
+        player.Place(scene,playerSpawns[Math.Min(4,playerSpawns.Length-1)],PlayerTeam==Team.CT?Math.PI:Math.PI/2+4*Math.PI/180);
         lastEye=player.Eye;lastYaw=player.Yaw;lastCrouched=false;shotSpeed=0;shotGrounded=true;shotCrouched=false;
         foreach(var bot in Bots)
         {
-            bot.Eye=bot.Home;bot.Health=100;bot.DeadAt=-1;bot.HitUntil=0;bot.BlindedUntil=0;bot.WalkPhase=0;bot.Speed=0;
+            bot.Eye=bot.Home;bot.Health=100;bot.DeadAt=-1;bot.HitUntil=0;bot.WalkPhase=0;bot.Speed=0;
             bot.Path.Clear();bot.Waypoint=0;bot.TargetId=0;bot.Burst=0;bot.LastSeen=0;bot.RepathAt=freezeEnds;bot.StuckTime=0;bot.Avoid.Clear();
             bot.NextShot=freezeEnds+.5;bot.ReloadUntil=0;bot.Magazine=30;bot.ReserveAmmo=90;
-            bot.Heading=scene.MapId=="training"?(bot.IsCt?scene.CounterYaw:scene.TerroristYaw):(bot.IsCt?Math.PI:0);
+            bot.Heading=bot.IsCt?Math.PI:0;
         }
-        ResetBomb();
         Show($"Раунд {RoundNumber}. Подготовка 3 с. B — покупка, H — сложность",$"Round {RoundNumber}. Starts in 3 s. B — buy, H — difficulty",$"第 {RoundNumber} 回合，3 秒后开始。B — 购买，H — 难度");
     }
     private void UpdateRound(Player player)
@@ -115,15 +96,8 @@ public sealed partial class Combat
         if(RoundResult.Length>0){if(Time>=resultEnds)RestartRound(player);return;}
         if(Time<freezeEnds)return;
         int ct=Bots.Count(b=>b.IsCt&&b.Alive)+(!Dead&&PlayerTeam==Team.CT?1:0),t=Bots.Count(b=>!b.IsCt&&b.Alive)+(!Dead&&PlayerTeam==Team.T?1:0);
-        if(BombMode&&BombStatus==BombState.Planted)
-        {if(ct==0)FinishRound(player,true);return;}
         if(ct>0&&t>0&&Time<roundEnds)return;
         bool tWins=ct==0&&t>0,draw=ct==0&&t==0;
-        FinishRound(player,tWins,draw);
-    }
-    private void FinishRound(Player player,bool tWins,bool draw=false)
-    {
-        if(RoundResult.Length>0)return;
         roundResult=draw?new("НИЧЬЯ","DRAW","平局"):tWins?new("ПОБЕДА T","TERRORISTS WIN","恐怖分子获胜"):new("ПОБЕДА CT","COUNTER-TERRORISTS WIN","反恐精英获胜");
         if(!draw){if(tWins)TWins++;else CtWins++;bool playerWon=tWins==(PlayerTeam==Team.T);Money=Math.Min(16000,Money+(playerWon?3250:1400));}
         resultEnds=Time+5;Scoped=false;CloseMenu();player.StopMotion();
@@ -156,7 +130,7 @@ public sealed partial class Combat
     }
     public bool DropCurrent()
     {
-        if(Dead||selectedGrenade>=0||Weapon.Shape=="knife"||MenuOpen)return false;
+        if(Dead||Weapon.Shape=="knife"||MenuOpen)return false;
         DropOwned(Weapon.Id,lastEye,lastYaw,1.2);
         ownDropsUnderfoot.Add(nextDrop);
         string id=primary.Length>0?primary:secondary.Length>0?secondary:"knife";

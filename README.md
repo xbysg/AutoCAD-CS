@@ -1,6 +1,6 @@
 # AutoCAD-CS
 
-**[Русский](README.md)** | [English](README.en.md) | [简体中文](README.zh-CN.md)
+**[Русский](README.md)** | [English](README.en.md)
 
 CS 1.6 в AutoCAD (упрощенный движок CS1.6 + векторный рендер AutoCAD). Карта Dust 2. Версия **1.1.0**.
 
