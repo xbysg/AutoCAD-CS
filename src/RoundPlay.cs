@@ -105,7 +105,7 @@ public sealed partial class Combat
             bot.Eye=bot.Home;bot.Health=100;bot.DeadAt=-1;bot.HitUntil=0;bot.BlindedUntil=0;bot.WalkPhase=0;bot.Speed=0;
             bot.Path.Clear();bot.Waypoint=0;bot.TargetId=0;bot.Burst=0;bot.LastSeen=0;bot.RepathAt=freezeEnds;bot.StuckTime=0;bot.Avoid.Clear();
             bot.NextShot=freezeEnds+.5;bot.ReloadUntil=0;bot.Magazine=30;bot.ReserveAmmo=90;
-            bot.Heading=scene.MapId=="training"?(bot.IsCt?scene.CounterYaw:scene.TerroristYaw):(bot.IsCt?Math.PI:0);
+            bot.Heading=scene.MapId!="dust2"?(bot.IsCt?scene.CounterYaw:scene.TerroristYaw):(bot.IsCt?Math.PI:0);
         }
         ResetBomb();
         Show($"Раунд {RoundNumber}. Подготовка 3 с. B — покупка, H — сложность",$"Round {RoundNumber}. Starts in 3 s. B — buy, H — difficulty",$"第 {RoundNumber} 回合，3 秒后开始。B — 购买，H — 难度");

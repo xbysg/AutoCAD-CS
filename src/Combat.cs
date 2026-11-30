@@ -456,7 +456,7 @@ public sealed partial class Combat
         Drops=drops.ToArray(),Difficulty=Difficulty,ZoomLevel=ZoomLevel,Fov=Fov,Spread=BulletSpread,Rounds=Rounds,Round=RoundNumber,Remaining=Remaining,Freeze=FreezeRemaining,RoundResult=RoundResult,TWins=TWins,CtWins=CtWins,
         SpectatorMode=(int)Observer.Mode,SpectatorName=Observer.NameIn(Language),RestartProgress=Observer.RestartProgress,
         DeathCamera=DeathScene.Active,DeathRemaining=DeathScene.Remaining,PlayerTeam=PlayerTeam,FlashBlinded=!Dead&&Time<flashUntil,SelectedGrenade=selectedGrenade,GrenadeCounts=(int[])grenades.Clone(),GrenadeProjectiles=grenadeBodies.Select(g=>new GrenadeView(g.Position,g.Type)).ToArray(),Smoke=smokeClouds.ToArray(),
-        BombMode=BombMode,BombStatus=BombStatus,BombPosition=bombPosition,HasBomb=BombStatus==BombState.Carried&&bombCarrier==0,BombTime=BombStatus==BombState.Planted?Math.Max(0,bombExplodesAt-Time):0,BombProgress=bombProgress,MapName=scene.MapId=="training"?Language.Pick("ТРЕНИРОВОЧНАЯ АРЕНА","TRAINING ARENA","训练场"):"DUST 2",BotCount=Bots.Count,BotsFollowPlayer=BotsFollowPlayer,BombExplosion=bombExplosion,
+        BombMode=BombMode,BombStatus=BombStatus,BombPosition=bombPosition,HasBomb=BombStatus==BombState.Carried&&bombCarrier==0,BombTime=BombStatus==BombState.Planted?Math.Max(0,bombExplodesAt-Time):0,BombProgress=bombProgress,MapName=scene.MapName(Language),BotCount=Bots.Count,BotsFollowPlayer=BotsFollowPlayer,BombExplosion=bombExplosion,
         Owned=new[]{primary,secondary,"knife"},
         Scores=new[]{new ScoreRow(Language.Pick("Вы","You","你"),PlayerTeam==Team.CT,Kills,Deaths,Dead)}.Concat(Bots.Select(b=>new ScoreRow(Language.BotName(b.IsCt,b.Id),b.IsCt,b.Kills,b.Deaths,!b.Alive))).ToArray()
     };

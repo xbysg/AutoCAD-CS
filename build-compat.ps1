@@ -12,7 +12,7 @@ try {
         Push-Location tests/preview
         try {
             foreach ($runtime in @('net47','net8.0','net10.0')) {
-                foreach ($mode in @('--input','--language','--freeze','--health','--crouch','--gameplay24','--compat','--rounds','--grenades','--bomb','--training','--bots','--draft','')) {
+                foreach ($mode in @('--input','--language','--freeze','--health','--crouch','--gameplay24','--compat','--rounds','--grenades','--bomb','--training','--maps','--bots','--draft','')) {
                     Write-Host "Testing $runtime $mode"
                     if ($runtime -eq 'net47') { & './bin/Release/net47/Preview.exe' $mode }
                     elseif ($runtime -eq 'net8.0') { & dotnet './bin/Release/net8.0/Preview.dll' $mode }

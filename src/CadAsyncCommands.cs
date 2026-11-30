@@ -24,7 +24,9 @@ public class Commands
     [CommandMethod(CommandGroup,"DUSTPLAY",CommandFlags.Modal)] public void Play(){if(walk is null&&LegacyActive)Legacy("Play");else Launch(true,true);}
     [CommandMethod(CommandGroup,"CS16",CommandFlags.Modal)] public void CombatVersion()=>Launch(true,true);
     [CommandMethod(CommandGroup,"CS16BOMB",CommandFlags.Modal)] public void BombVersion()=>Launch(true,true,bombMode:true);
-    [CommandMethod(CommandGroup,"CS16TRAIN",CommandFlags.Modal)] public void TrainingVersion()=>Launch(true,true,training:true);
+    [CommandMethod(CommandGroup,"CS16TRAIN",CommandFlags.Modal)] public void TrainingVersion()=>Launch(true,true,sceneAsset:"training-scene");
+    [CommandMethod(CommandGroup,"CS16INFERNO",CommandFlags.Modal)] public void InfernoVersion()=>Launch(true,true,sceneAsset:"de_inferno-scene");
+    [CommandMethod(CommandGroup,"CS16AZTEC",CommandFlags.Modal)] public void AztecVersion()=>Launch(true,true,sceneAsset:"de_aztec-scene");
     [CommandMethod(CommandGroup,"CS16V110",CommandFlags.Modal)] public void CompatibleVersion()=>Launch(true,true);
     [CommandMethod(CommandGroup,"CS16ROLLBACK19",CommandFlags.Modal)] public void Rollback19()
     {
@@ -42,14 +44,14 @@ public class Commands
     [CommandMethod(CommandGroup,"DUSTTIMERWALK",CommandFlags.Modal)] public void TimerWalk()=>Launch(false,false);
     [CommandMethod(CommandGroup,"DUSTPULSEWALK",CommandFlags.Modal)] public void PulseWalk()=>Launch(false,true);
     [CommandMethod(CommandGroup,"DUSTREPORT",CommandFlags.Modal)] public void Report(){if(walk is null)Legacy("Report");else walk.Report();}
-    private static void Launch(bool interactive,bool posted,bool bombMode=false,bool training=false)
+    private static void Launch(bool interactive,bool posted,bool bombMode=false,string sceneAsset="scene")
     {
         if(!HostCompatibility.Check())return;
         // A loaded .NET DLL cannot be unloaded from AutoCAD. Stop the preserved
         // classic instance explicitly when switching back to this command group.
         Legacy("Stop");
         walk?.Dispose();walk=null;
-        try{var next=new Walk(Acad.DocumentManager.MdiActiveDocument,interactive,posted,bombMode,training);next.Start();walk=next;}
+        try{var next=new Walk(Acad.DocumentManager.MdiActiveDocument,interactive,posted,bombMode,sceneAsset);next.Start();walk=next;}
         catch(System.Exception ex)
         {
             try{File.WriteAllText(Path.Combine(HostCompatibility.LogDirectory,"startup.error.txt"),ex.ToString());}catch(IOException){}catch(UnauthorizedAccessException){}
@@ -177,7 +179,7 @@ internal sealed class Walk:IDisposable
     private int frames,peak,generation;
     private bool disposed,finished,registered,added,autoPaused,inTick;
     private string DirectoryPath=>HostCompatibility.LogDirectory;
-    internal Walk(Document document,bool interactive,bool posted,bool bombMode=false,bool training=false)
+    internal Walk(Document document,bool interactive,bool posted,bool bombMode=false,string sceneAsset="scene")
     {
         this.posted=posted;diagnostics=new((posted?"pulse24-":"timer-")+(interactive?"play":"walk"));
         doc=document;savedView=doc.Editor.GetCurrentView();savedGrid=Acad.GetSystemVariable("GRIDMODE");
@@ -185,7 +187,7 @@ internal sealed class Walk:IDisposable
         savedLineweight=Acad.GetSystemVariable("LWDISPLAY");
         savedCursorType=Acad.GetSystemVariable("CURSORTYPE");savedPickbox=Acad.GetSystemVariable("PICKBOX");
         var asm=typeof(Scene).Assembly;
-        string resource=training?"CadDustLab.training-scene.json":"CadDustLab.scene.json";
+        string resource="CadDustLab."+sceneAsset+".json";
         using var stream=asm.GetManifestResourceStream(resource)??throw new InvalidOperationException("Missing scene resource: "+resource);
         using var reader=new StreamReader(stream);scene=new Scene(reader.ReadToEnd(),draft:true);
         if(interactive){player=new Player(scene);combat=new Combat(scene,rounds:true,bombMode:bombMode);combat.RestartRound(player);}
@@ -217,7 +219,7 @@ internal sealed class Walk:IDisposable
             if(player is not null)
             {
                 input=new InputCapture(doc.Window.Handle){Diagnostics=diagnostics};requestCapture=false;
-                doc.Editor.WriteMessage("\nCS16：F6 进入或退出游戏控制。WASD 移动，B 购买（B-9 手雷），4 选择手雷，H 难度，K 机器人设置，O 切换爆破模式，E 拾取或操作炸弹。按 L 再按 1/2/3 切换语言。输入 DUSTSTOP 退出；输入 CS16TRAIN 可进入训练场。\n");
+                doc.Editor.WriteMessage("\nCS16：F6 进入或退出游戏控制。WASD 移动，B 购买（B-9 手雷），4 选择手雷，H 难度，K 机器人设置，O 切换爆破模式，E 拾取或操作炸弹。按 L 再按 1/2/3 切换语言。输入 DUSTSTOP 退出；CS16TRAIN、CS16INFERNO、CS16AZTEC 可切换地图。\n");
             }
             else doc.Editor.WriteMessage("\nDUSTWALK: 44-second automatic walk. DUSTPAUSE pauses, DUSTSTOP restores view.\n");
             pulse=new(diagnostics,()=>Tick(null,EventArgs.Empty)){DrivesFrames=posted};

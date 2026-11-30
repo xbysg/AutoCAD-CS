@@ -37,6 +37,8 @@
     <Compile Include="PlanDrawing.cs"/><Compile Include="WallLettering.cs"/>
     <EmbeddedResource Include="../assets/scene.json" LogicalName="CadDustLab.scene.json"/>
     <EmbeddedResource Include="../assets/training-scene.json" LogicalName="CadDustLab.training-scene.json"/>
+    <EmbeddedResource Include="../assets/de_inferno-scene.json" LogicalName="CadDustLab.de_inferno-scene.json"/>
+    <EmbeddedResource Include="../assets/de_aztec-scene.json" LogicalName="CadDustLab.de_aztec-scene.json"/>
     <EmbeddedResource Include="../assets/weapon-slides.json.gz" LogicalName="CadDustLab.weapon-slides.json.gz"/>
     <EmbeddedResource Include="../assets/actor-slides.json.gz" LogicalName="CadDustLab.actor-slides.json.gz"/>
     <EmbeddedResource Include="../assets/world-weapons.json.gz" LogicalName="CadDustLab.world-weapons.json.gz"/>

@@ -3,6 +3,14 @@ Counter-Strike / Dust 2 geometry, characters and weapon source assets belong to
 their respective rights holders. This compatibility refactor retains the existing
 project assets and does not grant redistribution rights to those original assets.
 
+The de_inferno and de_aztec scenes are derived from the original GoldSrc
+Counter-Strike 1.6 maps obtained from Valve's dedicated server distribution.
+Their GoldSrc navigation data was obtained from WiLuX-Source/cs16_fix:
+https://github.com/WiLuX-Source/cs16_fix
+The Inferno navigation fix is credited there to Ghost1744683; Aztec navigation
+is credited to Counter-Strike: Condition Zero. The respective owners retain
+rights to these game and navigation assets; no additional rights are granted.
+
 Legacy runtime dependencies are Microsoft .NET libraries, distributed under MIT:
 System.Text.Json, System.Text.Encodings.Web, System.IO.Pipelines,
 Microsoft.Bcl.AsyncInterfaces, System.Buffers, System.Memory,

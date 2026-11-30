@@ -4,6 +4,13 @@
 
 CS 1.6 in AutoCAD (a simplified CS 1.6 engine + AutoCAD’s vector renderer). Dust 2 map. Version **1.1.0**.
 
+This branch also includes the original CS 1.6 Inferno and Aztec maps. Build the
+package from this branch to play them; the upstream release linked below does not
+contain these additions. After loading `CS16`, stop the game with `DUSTSTOP` and
+enter `CS16INFERNO` or `CS16AZTEC`, then press F6.
+Doors and breakable objects are static; ladder movement is approximate, and
+bots cannot navigate Inferno's ladder.
+
 **[Download CS 1.6 v1.1.0 — ready-to-play ZIP for AutoCAD 2020–2027](https://github.com/mihonder/AutoCAD-CS/releases/download/v1.1.0/CS16-v1.1.0-AutoCAD2020-2027.zip)**
 
 ## Quick start

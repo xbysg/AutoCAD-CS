@@ -19,8 +19,7 @@ public sealed partial class Combat
         bombProgress=0;bombDefuser=-1;bombExplodesAt=0;bombPosition=new();bombExplosion=null;
     }
 
-    private bool AtBombSite(V eye)
-        =>scene.BombSites.Any(site=>new V(eye.X-site.X,eye.Y-site.Y,0).Length<=220&&Math.Abs(eye.Z-site.Z)<150);
+    private bool AtBombSite(V eye,bool crouched=false)=>scene.AtBombSite(eye,crouched);
 
     private bool NearBomb(V eye)=>new V(eye.X-bombPosition.X,eye.Y-bombPosition.Y,0).Length<=85&&Math.Abs(eye.Z-bombPosition.Z)<120&&scene.Trace(eye,bombPosition+new V(0,0,8))>.999;
 
@@ -72,7 +71,7 @@ public sealed partial class Combat
                 BombStatus=BombState.Dropped;bombProgress=0;
                 Show("Бомба выпала","Bomb dropped","炸弹已掉落");
             }
-            else if(bombCarrier==0&&PlayerTeam==Team.T&&use&&AtBombSite(player.Eye))
+            else if(bombCarrier==0&&PlayerTeam==Team.T&&use&&AtBombSite(player.Eye,player.Crouched))
             {bombProgress+=dt;if(bombProgress>=3)PlantBomb(player.Eye,player.Crouched);}
             else if(carrier is not null&&carrier.Alive&&Time>=carrier.BlindedUntil&&AtBombSite(carrier.Eye))
             {bombProgress+=dt;if(bombProgress>=3)PlantBomb(carrier.Eye,false);}

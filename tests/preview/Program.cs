@@ -4,6 +4,7 @@ using System.Diagnostics;
 if(args.Length==1&&args[0]=="--grenades"){GrenadeChecks.Run();return;}
 if(args.Length==1&&args[0]=="--bomb"){BombChecks.Run();return;}
 if(args.Length==1&&args[0]=="--training"){TrainingChecks.Run();return;}
+if(args.Length==1&&args[0]=="--maps"){MoreMapChecks.Run();return;}
 if(args.Length==1&&args[0]=="--bots"){BotSettingsChecks.Run();return;}
 if(args.Length is 1 or 2&&args[0]=="--language"){LanguageChecks.Run(args.Length==2?args[1]:null);return;}
 if(args.Length==1&&args[0]=="--compat"){CompatibilityChecks.Run();return;}

@@ -11,8 +11,17 @@ static class CompatibilityChecks
         var assembly=System.Reflection.Assembly.LoadFrom(Path.GetFullPath(path));
         using var stream=assembly.GetManifestResourceStream("CadDustLab.scene.json")!;
         using var training=assembly.GetManifestResourceStream("CadDustLab.training-scene.json")??throw new Exception("Packaged module is missing the training scene");
-        using var reader=new StreamReader(stream);string json=reader.ReadToEnd();
         var sceneType=assembly.GetType("CadDustLab.Scene",true)!;
+        foreach(var name in new[]{"de_inferno","de_aztec"})
+        {
+            using var map=assembly.GetManifestResourceStream("CadDustLab."+name+"-scene.json")??throw new Exception("Packaged module is missing "+name);
+            using var mapReader=new StreamReader(map);
+            var loaded=Activator.CreateInstance(sceneType,new object[]{mapReader.ReadToEnd(),true})!;
+            if(!Equals(sceneType.GetField("MapId")!.GetValue(loaded),name))throw new Exception("Packaged module has the wrong map identity: "+name);
+            var mapFrame=sceneType.GetMethod("Render")!.Invoke(loaded,new object?[]{0d,null,null})!;
+            if((int)mapFrame.GetType().GetProperty("VisibleFaces")!.GetValue(mapFrame)! == 0)throw new Exception("Packaged map did not render: "+name);
+        }
+        using var reader=new StreamReader(stream);string json=reader.ReadToEnd();
         var scene=Activator.CreateInstance(sceneType,new object[]{json,true})!;
         var frame=sceneType.GetMethod("Render")!.Invoke(scene,new object?[]{0d,null,null})!;
         var batch=assembly.GetType("CadDustLab.VectorBatch",true)!.GetMethod("Build")!.Invoke(null,new[]{frame})!;

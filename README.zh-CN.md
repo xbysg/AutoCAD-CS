@@ -1,7 +1,7 @@
 # AutoCAD-CS 简体中文版
 
 在 Windows 版完整 AutoCAD 中运行的简化 CS 1.6 游戏。默认使用简体中文，
-支持 Dust 2 和原创训练场；按 L 可切换俄语、英语和简体中文。
+支持 Dust 2、炼狱小镇、阿兹特克和原创训练场；按 L 可切换俄语、英语和简体中文。
 
 ## 启动
 
@@ -13,7 +13,24 @@
 若已加载旧版模块，请先重启 AutoCAD。AutoCAD 2026 使用包内
 `2025-2026` 模块；中文显示需要 Windows 字体“黑体”（`simhei.ttf`）。
 首次加载便携版后，需要先运行一次 `CS16` 加载游戏模块，然后才能使用
-下方的 `CS16BOMB` 和 `CS16TRAIN` 命令。
+下方的 `CS16BOMB` 和其他地图命令。
+
+## 切换地图
+
+先按 F6 释放控制，输入 `DUSTSTOP` 结束当前游戏，再输入下面的命令，
+然后按 F6 开始：
+
+| 地图 | 命令 |
+| --- | --- |
+| Dust 2 | `CS16` |
+| 炼狱小镇（CS 1.6 Inferno） | `CS16INFERNO` |
+| 阿兹特克（CS 1.6 Aztec） | `CS16AZTEC` |
+| 原创训练场 | `CS16TRAIN` |
+
+两张新增经典地图使用原版场景数据，支持机器人和按 O 切换爆破模式。
+画面沿用本项目的 CAD 黑白线稿风格。
+地图中的门和可破坏物体目前是静态的；炼狱小镇的梯子使用近似移动效果，
+机器人暂时无法通过梯子寻路。
 
 ## 新增内容
 
@@ -30,3 +47,15 @@
 WASD 移动，Shift 慢走，Ctrl 蹲下，空格跳跃；鼠标左键射击、右键开镜；
 1/2/3 切换武器，B 购买，R 换弹，G 丢弃，E 拾取，M 选择队伍，Tab 查看
 计分板，F5 开始新回合。详细兼容性和原版说明见英文或俄文 README。
+
+## 重新转换经典地图
+
+仓库内已有转换后的场景。若需要重新生成，请准备同一版本的 CS 1.6
+`.bsp` 地图和 GoldSrc v5 `.nav` 导航文件，然后运行：
+
+```powershell
+python scripts/convert_classic_maps.py --bsp 路径/de_inferno.bsp --nav 路径/de_inferno.nav --output assets/de_inferno-scene.json
+```
+
+将文件名改为 `de_aztec` 即可转换阿兹特克。地图及导航数据的来源和权利
+说明见 `THIRD-PARTY.txt`。
