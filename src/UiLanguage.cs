@@ -8,9 +8,9 @@ internal static class GameText
         =>language==UiLanguage.Chinese?chinese??english:language==UiLanguage.English?english:russian;
 
     internal static string Hud(this UiLanguage language,bool captured)=>captured
-        ? language.Pick("ИГРА | F6 / Esc — отпустить мышь | WASD | Shift — шаг | Ctrl — присесть | B — купить | H — сложность | G — бросить",
-                        "GAME | F6 / Esc — release mouse | WASD | Shift — walk | Ctrl — crouch | B — buy | H — difficulty | G — drop",
-                        "游戏 | F6 / Esc 释放鼠标 | WASD 移动 | Shift 慢走 | Ctrl 蹲下 | B 购买 | H 难度 | G 丢弃")
+        ? language.Pick("ИГРА | F6 / Esc — отпустить мышь | WASD | B — купить | H — сложность | K — боты | O — режим",
+                        "GAME | F6 / Esc — release mouse | WASD | B — buy | H — difficulty | K — bots | O — mode",
+                        "游戏 | F6 / Esc 释放鼠标 | WASD 移动 | B 购买 | H 难度 | K 机器人 | O 模式")
         : language.Pick("УПРАВЛЕНИЕ AUTOCAD | F6 — войти в игру | DUSTSTOP — закрыть игру",
                         "AUTOCAD CONTROLS | F6 — enter game | DUSTSTOP — close game",
                         "AUTOCAD 操作模式 | F6 进入游戏 | DUSTSTOP 退出游戏");

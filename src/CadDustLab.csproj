@@ -29,13 +29,14 @@
     <Compile Include="Scene.cs"/><Compile Include="CadAsyncCommands.cs"/><Compile Include="Player.cs"/><Compile Include="InputCapture.cs"/>
     <Compile Include="LatestWorker.cs"/><Compile Include="VectorBatch.cs"/><Compile Include="CameraSmoother.cs"/>
     <Compile Include="FrameDiagnostics.cs"/>
-    <Compile Include="UiLanguage.cs"/><Compile Include="Combat.cs"/><Compile Include="GameDrawing.cs"/><Compile Include="WeaponHandling.cs"/>
+    <Compile Include="UiLanguage.cs"/><Compile Include="Combat.cs"/><Compile Include="Grenades.cs"/><Compile Include="Bomb.cs"/><Compile Include="GameDrawing.cs"/><Compile Include="WeaponHandling.cs"/>
     <Compile Include="Skybox.cs"/><Compile Include="Navigation.cs"/><Compile Include="WeaponRules.cs"/><Compile Include="ViewModels.cs"/><Compile Include="KeyActions.cs"/>
     <Compile Include="DraftGeometry.cs"/><Compile Include="ActorSlides.cs"/>
     <Compile Include="RoundPlay.cs"/><Compile Include="DroppedWeapons.cs"/>
     <Compile Include="PlayerDeathScene.cs"/>
     <Compile Include="PlanDrawing.cs"/><Compile Include="WallLettering.cs"/>
     <EmbeddedResource Include="../assets/scene.json" LogicalName="CadDustLab.scene.json"/>
+    <EmbeddedResource Include="../assets/training-scene.json" LogicalName="CadDustLab.training-scene.json"/>
     <EmbeddedResource Include="../assets/weapon-slides.json.gz" LogicalName="CadDustLab.weapon-slides.json.gz"/>
     <EmbeddedResource Include="../assets/actor-slides.json.gz" LogicalName="CadDustLab.actor-slides.json.gz"/>
     <EmbeddedResource Include="../assets/world-weapons.json.gz" LogicalName="CadDustLab.world-weapons.json.gz"/>
